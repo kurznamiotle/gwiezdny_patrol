@@ -58,6 +58,7 @@ canvas{display:block}
 #menu header p{margin-top:8px;font-size:18px;text-shadow:0 1px 4px #2a1030}
 #menu footer{display:grid;gap:14px}
 #mSet{position:absolute;right:12px;top:12px;display:grid;place-items:center;background:#2a1030a8}
+#mRank{position:absolute;left:12px;top:12px;display:grid;place-items:center;background:#2a1030a8}
 #mis{display:grid;grid-template-columns:46px 1fr auto;gap:4px 12px;align-items:center;background:#2a1030c8;border-radius:18px;padding:10px 14px}
 #mis img{width:46px;height:42px;object-fit:contain;grid-row:1/3}
 #mis b{font:400 18px/1.15 "Lilita One",sans-serif}#mis .cash{font-size:19px}
@@ -68,6 +69,7 @@ canvas{display:block}
 .tags button[aria-pressed=true]{background:var(--mint);color:var(--dark)}
 </style>
 <button class="bk" id="mSet" aria-label="Ustawienia"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff4e2" stroke-width="2.600" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button>
+<button class="bk hide" id="mRank" aria-label="Ranking"><svg width="28" height="28" viewBox="0 0 24 24"><path fill="#ffd45e" d="M6 3h12v2h3v3a4 4 0 0 1-4 4 5 5 0 0 1-4 3v3h4v3H7v-3h4v-3a5 5 0 0 1-4-3 4 4 0 0 1-4-4V5h3zm0 4H5v1a2 2 0 0 0 1 2zm12 0v3a2 2 0 0 0 1-2V7z"/></svg></button>
 <header><h1>Gwiezdny<br>Patrol</h1><p id="menuSub"></p></header>
 <footer>
 <div id="mis"></div>
@@ -134,6 +136,21 @@ canvas{display:block}
 <h2>Kto leci?</h2><p>Imię będzie na kadłubie statku.</p><div class="pl" id="pilL"></div>
 </div>
 
+<div id="ranking" class="scr dim hide">
+<style>
+.rkL{display:grid;gap:10px}.rk{display:grid;grid-template-columns:44px 52px 1fr auto;gap:10px;align-items:center;background:var(--panel);border:3px solid transparent;border-radius:18px;padding:8px 14px 8px 8px;text-align:left}
+.rk.me{border-color:var(--mint)}.rk img{width:52px;height:52px;object-fit:contain}.rk span b{font:400 22px/1.1 "Lilita One",sans-serif;display:block}.rk small{font-size:13px;color:var(--mut)}
+.rk .fl{font:400 21px "Lilita One",sans-serif}.rk .ps{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:400 22px "Lilita One",sans-serif;background:#ffffff1f}
+.rk .p1{background:#ffd45e;color:var(--dark)}.rk .p2{background:#d8d2e6;color:var(--dark)}.rk .p3{background:#e39a5f;color:var(--dark)}.rkI{text-align:center;color:var(--mut);padding:8px}
+#end .rk{padding-block:4px}#end .rk img{height:40px}
+</style>
+<div class="top"><button class="bk" data-go="menu" aria-label="Wróć">‹</button><h2>Ranking</h2></div>
+<p style="color:var(--mut)">Najdalsza fala w trybie Bez końca</p>
+<div class="list"><div class="rkL"></div></div>
+<p class="rkI" id="rkN">Tryb Bez końca otwiera się po 1. bossie, na 10. poziomie.</p>
+<button class="big" id="rkGo">Lecę po rekord!</button>
+</div>
+
 <div id="settings" class="scr dim hide">
 <div class="top"><button class="bk" data-go="menu" aria-label="Wróć">‹</button><h2>Ustawienia</h2></div>
 <p>Pilot</p><div class="tags" id="pils"></div>
@@ -150,7 +167,7 @@ canvas{display:block}
 .goals div{display:flex;justify-content:space-between;gap:12px}.goals div span:last-child{color:var(--mint);flex:none}
 #end .cash{justify-content:center;font-size:32px}
 </style>
-<h2 id="eT"></h2><div class="stars" id="eS"></div><div class="goals" id="eG"></div>
+<h2 id="eT"></h2><div class="stars" id="eS"></div><div class="goals" id="eG"></div><div class="rkL hide" id="eRk"></div>
 <div class="cash"><svg class="gem" viewBox="0 0 17 23"><path fill="#7fe3cf" d="M8.500 0 17 8v7l-8.500 8L0 15V8z"/></svg><span id="eC"></span></div>
 <p id="eH"></p>
 <button class="big" id="eN"></button>
@@ -187,6 +204,10 @@ for(const n of ['gracz','gracz1','gracz2','gracz3','spodek','osa','kanonier','sk
 /* ===== PILOCI ===== kod, imię, końcówka plików statków */
 const PIL=[['maniek','Maniek',''],['monika','Monika','m'],['judka','Judka','j'],['kubi','Kubi','k']];
 const src=n=>'img/'+n+(n.startsWith('gracz')?(PIL.find(p=>p[0]===sv.pil)||PIL[0])[2]:'')+'.webp';
+
+/* ===== RANKING (Supabase) ===== adres projektu i klucz PUBLICZNY (publishable albo anon), nigdy secret ani service_role.
+   Puste = ranking wyłączony. Tabelę tworzy ranking.sql */
+const SB={url:'',key:''};
 
 /* ===== USTAWIENIA GRY ===== */
 const SEK=[
@@ -235,10 +256,10 @@ const COST=[45,95,170,270,400,550,720,920,1150,1400,1700,2000,2400,2800,3300];
 
 /* ===== ZAPIS ===== */
 const KEY='gwiezdny-patrol.v1';
-let sv={v:2,pil:'',endl:false,unl:1,stars:{},cry:0,up:{gun:0,rate:0,hp:0,shd:0,mis:0,mag:0,bmb:0},diff:1,snd:true,mus:true,rec:0,ship:0,own:[0],st:{kill:0,gem:0,mis:0,nohit:0,hard:0},bad:{},day:null,str:0,last:''};
+let sv={v:2,pil:'',endl:false,unl:1,stars:{},cry:0,up:{gun:0,rate:0,hp:0,shd:0,mis:0,mag:0,bmb:0},diff:1,snd:true,mus:true,rec:0,recs:{},recS:{},ship:0,own:[0],st:{kill:0,gem:0,mis:0,nohit:0,hard:0},bad:{},day:null,str:0,last:''};
 function merge(o){
  if(o&&o.up&&!o.v){o={...o,v:2,endl:o.unl>5};if(o.day&&o.day.i===9&&o.unl<=10)o.day=null} /* stary zapis z 20 poziomami */
- if(o&&o.up)sv={...sv,...o,up:{...sv.up,...o.up},st:{...sv.st,...o.st},bad:{...o.bad},stars:{...o.stars}}}
+ if(o&&o.up){sv={...sv,...o,recs:{...o.recs},recS:{...o.recS},up:{...sv.up,...o.up},st:{...sv.st,...o.st},bad:{...o.bad},stars:{...o.stars}};if(sv.pil&&sv.rec&&!Object.keys(sv.recs).length)sv.recs[sv.pil]=sv.rec}}
 try{merge(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(sv))}catch(e){}}
 
@@ -272,6 +293,33 @@ function badges(){let c=0;BAD.forEach((b,i)=>{if(!sv.bad[i]&&b[3]()>=b[4]){sv.ba
 const tq=[];let tOn=0;
 function toast(im,a,b){tq.push([im,a,b]);if(!tOn)tNext()}
 function tNext(){const t=tq.shift(),e=document.getElementById('toast');tOn=!!t;e.classList.toggle('hide',!t);if(!t)return;e.innerHTML=`<img src="${src(t[0])}" alt=""><span>${t[1]}<small>${t[2]}</small></span>`;snd('pow');setTimeout(tNext,2600)}
+
+/* ===== RANKING ===== */
+let rank=null,rankErr=0;
+async function sb(path,body){
+ const h={apikey:SB.key,'Content-Type':'application/json'};if(SB.key.startsWith('eyJ'))h.Authorization='Bearer '+SB.key;
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
+ try{const q=await fetch(SB.url.replace(/\/$/,'')+'/rest/v1/'+path,{method:body?'POST':'GET',headers:h,body:body&&JSON.stringify(body),signal:c.signal,cache:'no-store'});if(!q.ok)throw Error(q.status);return await q.json()}finally{clearTimeout(t)}
+}
+function record(w){ /* rekord telefonu i rekord pilota */
+ sv.rec=Math.max(sv.rec,w);if(sv.pil&&w>(sv.recs[sv.pil]||0)){sv.recs[sv.pil]=w;sv.recS[sv.pil]=sv.ship}
+}
+let rankJob=null;
+function syncRank(){ /* pobiera ranking i dosyła wyniki zdobyte bez internetu */
+ if(!SB.url)return Promise.resolve();
+ return rankJob=rankJob||(async()=>{try{
+  rank=await sb('ranking?select=pilot,fala,statek,kiedy');
+  for(const p in sv.recs){const s=rank.find(x=>x.pilot===p);if(s&&sv.recs[p]>s.fala)rank=await sb('rpc/zglos_wynik',{p_pilot:p,p_fala:Math.min(999,sv.recs[p]),p_statek:sv.recS[p]||0})}
+  rankErr=0}catch(e){rankErr=1}rankJob=null;drawRank()})();
+}
+const ago=k=>{if(!k)return'';const d=new Date(k),n=new Date(),q=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);return q<=0?'dzisiaj':q===1?'wczoraj':d.toLocaleDateString('pl-PL',{day:'numeric',month:'long'})};
+function rankHtml(){
+ if(!rank)return`<p class="rkI">${rankErr?'Nie udało się pobrać rankingu. Twój rekord jest bezpieczny i wyśle się, gdy wróci internet.':'Pobieram ranking...'}</p>`;
+ const L=PIL.map(p=>{const s=rank.find(x=>x.pilot===p[0])||{fala:0};return{p,f:Math.max(+s.fala||0,sv.recs[p[0]]||0),s}}).sort((a,b)=>b.f-a.f);
+ return L.map(o=>{const pos=L.filter(x=>x.f>o.f).length+1,sh=SHIPS[o.s.statek]?+o.s.statek||'':'';return`<div class="rk ${o.p[0]===sv.pil?'me':''}"><b class="ps p${o.f?pos:0}">${o.f?pos:'-'}</b><img src="img/gracz${sh}${o.p[2]}.webp" alt=""><span><b>${o.p[1]}</b><small>${o.f?ago(o.s.kiedy):'jeszcze bez lotu'}</small></span><b class="fl">${o.f?'Fala '+o.f:''}</b></div>`}).join('')+(rankErr?'<p class="rkI">Brak połączenia. To ostatni znany ranking.</p>':'');
+}
+function drawRank(){for(const e of document.querySelectorAll('.rkL'))e.innerHTML=rankHtml()}
+function rankS(){show('ranking');$('rkGo').style.display=endOk()?'':'none';$('rkN').classList.toggle('hide',endOk());drawRank();syncRank()}
 
 /* ===== EKRAN ===== */
 const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),W=400;
@@ -612,6 +660,7 @@ addEventListener('keydown',e=>{keys[e.key]=1;if(mode==='play'){if(e.key===' '){e
 addEventListener('keyup',e=>{delete keys[e.key]});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(ac)ac.suspend()}else if(ac)ac.resume().catch(()=>{})});
+addEventListener('online',()=>syncRank());
 addEventListener('blur',()=>{touch=null;for(const k in keys)delete keys[k]});
 
 /* ===== PĘTLA ===== */
@@ -635,7 +684,7 @@ const GEM='<svg class="gem" viewBox="0 0 17 23"><path fill="#7fe3cf" d="M8.500 0
 const cur=()=>Math.min(sv.unl,LAST);
 const endOk=()=>sv.endl||sv.unl>SL;
 const canBuy=()=>UPS.some(u=>sv.up[u.k]<mx(u)&&sv.cry>=COST[sv.up[u.k]]);
-function show(id){for(const s of['menu','map','hangar','badges','settings','pilot','end','pause'])$(s).classList.toggle('hide',s!==id);$('hud').classList.toggle('hide',id!==null)}
+function show(id){for(const s of['menu','map','hangar','badges','settings','pilot','ranking','end','pause'])$(s).classList.toggle('hide',s!==id);$('hud').classList.toggle('hide',id!==null)}
 function menu(){
  mode='menu';G=null;ban=null;back(secOf(cur()));planet.x=310;planet.y=H*.3;planet.r=105;drawPlayer(sv.up.gun);show('menu');
  $('menuSub').textContent=sv.unl>LAST?'Wszystkie sektory oczyszczone!':SEK[secOf(cur())].n;
@@ -644,7 +693,7 @@ function menu(){
  const m=mission(),M=MIS[m.i];$('mis').innerHTML=`<img src="${src(M[3])}" alt=""><b>${m.ok?'Misja wykonana!':M[2]}</b>${m.ok?'<small>Nowa jutro</small>':`<span class="cash">${GEM}${prize()}</span>`}<div class="pr" style="grid-column:2"><i style="width:${m.p/M[1]*100}%"></i></div><small>${m.ok&&sv.str>1?sv.str+'. dzień z rzędu':m.p+' / '+M[1]}</small>`;
 }
 function pilots(){$('pilL').innerHTML=PIL.map(p=>`<button data-p="${p[0]}"><img src="img/gracz${p[2]}.webp" alt="">${p[1]}</button>`).join('');show('pilot')}
-async function setPilot(p,back){sv.pil=p;save();await loadPics('gracz');drawPlayer(sv.up.gun);back()}
+async function setPilot(p,back){if(!sv.pil&&sv.rec&&!Object.keys(sv.recs).length)sv.recs[p]=sv.rec;sv.pil=p;save();syncRank();await loadPics('gracz');drawPlayer(sv.up.gun);back()}
 function settings(){
  $('pils').innerHTML=PIL.map(p=>`<button data-p="${p[0]}" data-back="1" aria-pressed="${sv.pil===p[0]}">${p[1]}</button>`).join('');
  $('diffs').innerHTML=DIFF.map((d,i)=>`<button data-d="${i}" aria-pressed="${sv.diff===i}">${d.n}</button>`).join('');sndT();show('settings');
@@ -663,7 +712,7 @@ function hangar(){
 }
 function finish(win){
  const n=G.n,pct=G.made?Math.min(1,G.kills/G.made):0;let st=0,bonus=0;
- if(G.endless){sv.rec=Math.max(sv.rec,G.w);bonus=G.w*3}
+ if(G.endless){record(G.w);bonus=G.w*3}
  else if(win){st=1+(G.hits<=1?1:0)+(pct>=.9?1:0);bonus=20+n*3+st*5;sv.stars[n]=Math.max(st,sv.stars[n]||0);if(n===sv.unl)sv.unl=n+1;ev('level');if(!G.hits)ev('nohit');if(st===3)ev('star3');if(sv.diff===2)ev('hard')}
  const tot=G.cry+bonus;sv.cry+=tot;save();mode='end';badges();
  $('eT').textContent=G.endless?'Koniec lotu':win?(n===LAST?'Oba światy ocalone!':n===HALF?'Galaktyka ocalona!':'Poziom '+n+' zaliczony!'):'Prawie się udało';
@@ -673,13 +722,13 @@ function finish(win){
  $('eH').textContent=win&&n===HALF?'Imperator uciekł przez lustro. Gonisz go w Wymiarze lustrzanym!':canBuy()?'Masz kryształy na ulepszenie w hangarze.':win||G.endless?'':'Kryształy zostają u Ciebie.';
  const next=win&&n<LAST;$('eN').textContent=next?'Dalej: poziom '+(n+1):G.endless||!win?'Spróbuj jeszcze raz':'Lot bez końca';
  $('eN').onclick=()=>next?start(n+1):G.endless||!win?start(n,G.endless):start(5,true);
- $('eR').onclick=()=>start(n,G.endless);$('eR').classList.toggle('hide',!win);show('end');
+ $('eR').onclick=()=>start(n,G.endless);$('eR').classList.toggle('hide',!win);const rk=!!(G.endless&&SB.url);$('eRk').classList.toggle('hide',!rk);$('eG').classList.toggle('hide',rk);if(rk){$('eT').textContent='Fala '+G.w;drawRank();syncRank()}show('end');
 }
 function pause(){if(mode!=='play'||G.done)return;mode='pause';touch=null;save();show('pause')}
 $('bPause').onclick=pause;$('bBomb').addEventListener('pointerdown',e=>{e.preventDefault();bomb()});
 $('pGo').onclick=()=>{audio();mode='play';show(null)};$('pRe').onclick=()=>start(G.n,G.endless);
-$('pQuit').onclick=()=>{sv.cry+=G.cry;if(G.endless)sv.rec=Math.max(sv.rec,G.w);save();menu()};
-$('mPlay').onclick=$('hFly').onclick=()=>start(cur());$('mMap').onclick=mapS;$('mBad').onclick=badS;$('mSet').onclick=settings;$('mHan').onclick=hangar;$('mEnd').onclick=()=>start(5,true);$('eHan').onclick=()=>{back(secOf(cur()));hangar()};
+$('pQuit').onclick=()=>{sv.cry+=G.cry;if(G.endless)record(G.w);save();if(G.endless)syncRank();menu()};
+$('mPlay').onclick=$('hFly').onclick=()=>start(cur());$('mMap').onclick=mapS;$('mBad').onclick=badS;$('mSet').onclick=settings;$('mRank').onclick=rankS;$('rkGo').onclick=()=>start(5,true);$('mRank').classList.toggle('hide',!SB.url);$('mHan').onclick=hangar;$('mEnd').onclick=()=>start(5,true);$('eHan').onclick=()=>{back(secOf(cur()));hangar()};
 $('mMus').onclick=$('pMus').onclick=()=>{sv.mus=!sv.mus;save();audio();musOn();sndT()};
 $('mSnd').onclick=$('pSnd').onclick=()=>{sv.snd=!sv.snd;save();audio();sndT()};
 document.addEventListener('click',e=>{audio();const b=e.target.closest('button');if(!b||b.disabled)return;snd('click');const d=b.dataset;
@@ -694,7 +743,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEv=e;$('inst
 addEventListener('appinstalled',()=>$('install').classList.add('hide'));
 $('install').onclick=async()=>{if(!promptEv)return;promptEv.prompt();try{await promptEv.userChoice}catch(_){}promptEv=null;$('install').classList.add('hide')};
 try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(_){}
-async function boot(d){if(d&&d.sv)merge(d.sv);size();sek=secOf(Math.min(sv.unl,LAST));await Promise.all([loadPics(),loadBg(sek)]);sprites();badges();menu();if(!sv.pil)pilots();requestAnimationFrame(loop)}
+async function boot(d){if(d&&d.sv)merge(d.sv);size();sek=secOf(Math.min(sv.unl,LAST));await Promise.all([loadPics(),loadBg(sek)]);sprites();badges();menu();if(!sv.pil)pilots();syncRank();requestAnimationFrame(loop)}
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({sv}));
 if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data);
