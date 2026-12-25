@@ -651,7 +651,7 @@ $('mSnd').onclick=$('pSnd').onclick=()=>{sv.snd=!sv.snd;save();audio();sndT()};
 document.addEventListener('click',e=>{audio();const b=e.target.closest('button');if(!b||b.disabled)return;snd('click');const d=b.dataset;
  if(d.go)menu();if(d.d){sv.diff=+d.d;save();settings()}
  if(d.s){const i=+d.s;if(!sv.own.includes(i)&&sv.cry>=SHIPS[i].c){sv.cry-=SHIPS[i].c;sv.own.push(i);snd('pow')}if(sv.own.includes(i))sv.ship=i;save();drawPlayer(sv.up.gun);badges();const l=$('upL').parentNode,y=l.scrollTop;hangar();l.scrollTop=y}if(d.l)start(+d.l);
- if(d.u){const l=sv.up[d.u];if(l<UPS.find(u=>u.k===d.u).m&&sv.cry>=COST[l]){sv.cry-=COST[l];sv.up[d.u]++;save();snd('pow');badges();const l=$('upL').parentNode,y=l.scrollTop;hangar();l.scrollTop=y}}});
+ if(d.u){const l=sv.up[d.u];if(l<UPS.find(u=>u.k===d.u).m&&sv.cry>=COST[l]){sv.cry-=COST[l];sv.up[d.u]++;save();snd('pow');badges();const box=$('upL').parentNode,y=box.scrollTop;hangar();box.scrollTop=y}}});
 addEventListener('resize',size);
 /* instalacja jako aplikacja */
 let promptEv=null;
