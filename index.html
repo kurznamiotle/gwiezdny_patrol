@@ -129,8 +129,8 @@ canvas{display:block}
 
 <div id="pilot" class="scr dim hide">
 <style>#pilot{justify-content:center;text-align:center}#pilot h2{font-size:42px}
-.pl{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pl button{background:var(--panel);border:3px solid var(--panel2);border-radius:22px;padding:20px 8px 16px;font:400 28px "Lilita One",Nunito,sans-serif}
-.pl img{height:150px;max-width:100%;object-fit:contain;display:block;margin:0 auto 12px}.pl button:active{transform:translateY(3px)}</style>
+.pl{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pl button{background:var(--panel);border:3px solid var(--panel2);border-radius:22px;padding:14px 8px 12px;font:400 28px "Lilita One",Nunito,sans-serif}
+.pl img{height:min(150px,20vh);max-width:100%;object-fit:contain;display:block;margin:0 auto 12px}.pl button:active{transform:translateY(3px)}</style>
 <h2>Kto leci?</h2><p>Imię będzie na kadłubie statku.</p><div class="pl" id="pilL"></div>
 </div>
 
@@ -185,7 +185,7 @@ const IMAGES={};
 for(const n of ['gracz','gracz1','gracz2','gracz3','spodek','osa','kanonier','skala','odlamek','mina','krazownik','boss1','boss2','boss3','boss4','boss5','boss6','boss7','boss8','krysztal','p_hp','p_star','p_bomb','rakieta','meduza','zolw','duch','ul','dron'])IMAGES[n]='img/'+n+'.webp';
 
 /* ===== PILOCI ===== kod, imię, końcówka plików statków */
-const PIL=[['maniek','Maniek',''],['monika','Monika','m']];
+const PIL=[['maniek','Maniek',''],['monika','Monika','m'],['judka','Judka','j'],['kubi','Kubi','k']];
 const src=n=>'img/'+n+(n.startsWith('gracz')?(PIL.find(p=>p[0]===sv.pil)||PIL[0])[2]:'')+'.webp';
 
 /* ===== USTAWIENIA GRY ===== */
