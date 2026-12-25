@@ -156,6 +156,7 @@ canvas{display:block}
 <p>Pilot</p><div class="tags" id="pils"></div>
 <p>Trudność</p><div class="tags" id="diffs"></div>
 <p>Dźwięk</p><div class="row"><button class="sec" id="mMus"></button><button class="sec" id="mSnd"></button></div>
+<p style="margin-top:auto;text-align:center;color:var(--mut);font-size:14px" id="ver"></p>
 </div>
 
 <div id="end" class="scr dim hide">
@@ -204,6 +205,9 @@ for(const n of ['gracz','gracz1','gracz2','gracz3','spodek','osa','kanonier','sk
 /* ===== PILOCI ===== kod, imię, końcówka plików statków */
 const PIL=[['maniek','Maniek',''],['monika','Monika','m'],['judka','Judka','j'],['kubi','Kubi','k']];
 const src=n=>'img/'+n+(n.startsWith('gracz')?(PIL.find(p=>p[0]===sv.pil)||PIL[0])[2]:'')+'.webp';
+
+/* Numer wersji: przy każdej zmianie gry podnieś go tutaj i w wersja.json */
+const VER=20;
 
 /* ===== RANKING (Supabase) ===== adres projektu i klucz PUBLICZNY (publishable albo anon), nigdy secret ani service_role.
    Puste = ranking wyłączony. Tabelę tworzy ranking.sql */
@@ -686,7 +690,7 @@ const endOk=()=>sv.endl||sv.unl>SL;
 const canBuy=()=>UPS.some(u=>sv.up[u.k]<mx(u)&&sv.cry>=COST[sv.up[u.k]]);
 function show(id){for(const s of['menu','map','hangar','badges','settings','pilot','ranking','end','pause'])$(s).classList.toggle('hide',s!==id);$('hud').classList.toggle('hide',id!==null)}
 function menu(){
- mode='menu';G=null;ban=null;back(secOf(cur()));planet.x=310;planet.y=H*.3;planet.r=105;drawPlayer(sv.up.gun);show('menu');
+ mode='menu';G=null;ban=null;back(secOf(cur()));planet.x=310;planet.y=H*.3;planet.r=105;drawPlayer(sv.up.gun);show('menu');checkVer();
  $('menuSub').textContent=sv.unl>LAST?'Wszystkie sektory oczyszczone!':SEK[secOf(cur())].n;
  $('mPlay').textContent='Leć! Poziom '+cur();$('mHan').classList.toggle('dot',canBuy());$('mEnd').innerHTML='Bez końca'+(endOk()?'':'<small>po 1. bossie</small>');
  $('mEnd').disabled=!endOk();$('mEnd').style.opacity=endOk()?1:.55;$('mBad').textContent='Odznaki '+Object.keys(sv.bad).length+'/'+BAD.length;
@@ -695,6 +699,7 @@ function menu(){
 function pilots(){$('pilL').innerHTML=PIL.map(p=>`<button data-p="${p[0]}"><img src="img/gracz${p[2]}.webp" alt="">${p[1]}</button>`).join('');show('pilot')}
 async function setPilot(p,back){if(!sv.pil&&sv.rec&&!Object.keys(sv.recs).length)sv.recs[p]=sv.rec;sv.pil=p;save();syncRank();await loadPics('gracz');drawPlayer(sv.up.gun);back()}
 function settings(){
+ $('ver').textContent='Wersja gry: '+VER;
  $('pils').innerHTML=PIL.map(p=>`<button data-p="${p[0]}" data-back="1" aria-pressed="${sv.pil===p[0]}">${p[1]}</button>`).join('');
  $('diffs').innerHTML=DIFF.map((d,i)=>`<button data-d="${i}" aria-pressed="${sv.diff===i}">${d.n}</button>`).join('');sndT();show('settings');
 }
@@ -737,6 +742,14 @@ document.addEventListener('click',e=>{audio();const b=e.target.closest('button')
  if(d.s){const i=+d.s;if(!sv.own.includes(i)&&sv.cry>=SHIPS[i].c){sv.cry-=SHIPS[i].c;sv.own.push(i);snd('pow')}if(sv.own.includes(i))sv.ship=i;save();drawPlayer(sv.up.gun);badges();const l=$('upL').parentNode,y=l.scrollTop;hangar();l.scrollTop=y}if(d.l)start(+d.l);
  if(d.u){const l=sv.up[d.u];if(l<mx(UPS.find(u=>u.k===d.u))&&sv.cry>=COST[l]){sv.cry-=COST[l];sv.up[d.u]++;save();snd('pow');badges();const box=$('upL').parentNode,y=box.scrollTop;hangar();box.scrollTop=y}}});
 addEventListener('resize',size);
+/* samoczynna aktualizacja: sprawdza w menu, nigdy w trakcie lotu */
+let verT=0;
+async function checkVer(){
+ if(!location.hostname.endsWith('github.io')&&location.hostname!=='localhost'||Date.now()-verT<6e4)return;verT=Date.now();
+ try{const v=(await(await fetch('wersja.json',{cache:'no-store'})).json()).wersja;
+  if(v>VER&&mode==='menu'&&!$('menu').classList.contains('hide')&&sessionStorage.getItem('akt')!==''+v){sessionStorage.setItem('akt',v);save();location.reload()}}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
 /* instalacja jako aplikacja */
 let promptEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEv=e;$('install').classList.remove('hide')});
