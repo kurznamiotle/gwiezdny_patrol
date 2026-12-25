@@ -215,7 +215,7 @@ const PIL=[['maniek','Maniek',''],['monika','Monika','m'],['judka','Judka','j'],
 const src=n=>'img/'+n+(n.startsWith('gracz')?(PIL.find(p=>p[0]===sv.pil)||PIL[0])[2]:'')+'.webp';
 
 /* Numer wersji: przy każdej zmianie gry podnieś go tutaj i w wersja.json */
-const VER=21;
+const VER=22;
 
 /* ===== RANKING (Supabase) ===== adres projektu i klucz PUBLICZNY (publishable albo anon), nigdy secret ani service_role.
    Puste = ranking wyłączony. Tabelę tworzy ranking.sql */
@@ -516,7 +516,7 @@ const P={x:200,y:600,vx:0};
 const EN={spodek:{hp:2.5,v:85,c:2,r:21,m:'sin'},osa:{hp:2.5,v:135,c:2,r:18,m:'swoop',sh:4},kanonier:{hp:6,v:110,c:4,r:22,m:'hold',sh:2.3},skala:{hp:6,v:75,c:3,r:25,m:'fall'},odlamek:{hp:1.5,v:110,c:1,r:12,m:'fall'},mina:{hp:4,v:95,c:3,r:17,m:'seek'},krazownik:{hp:22,v:60,c:9,r:36,m:'hold',sh:2.6},
  meduza:{hp:5,v:58,c:3,r:22,m:'sin',sh:2.7},zolw:{hp:12,v:44,c:6,r:30,m:'sin',sh:3},duch:{hp:5.5,v:70,c:4,r:23,m:'ghost'},ul:{hp:34,v:60,c:12,r:42,m:'hold',sh:1.9},dron:{hp:1.5,v:125,c:1,r:12,m:'seek'}};
 const MINI={odlamek:1,dron:1}; /* drobnica nie liczy się do celu 90% */
-const grow=L=>L<20?1+.2*L+.018*L*L:11.3*1.08**(Math.min(L,39.5)-19)*1.025**Math.max(0,L-39.5);
+const grow=L=>L<20?1+.2*L+.018*L*L:11.3*1.08**(Math.min(L,39.5)-19)*(G&&G.endless?1.08:1.025)**Math.max(0,L-39.5);
 function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function wave(n,q){ /* lista wrogów: [rodzaj, x, opóźnienie, dodatki] */
  const T=['spodek'];if(n>1)T.push('skala');if(n>2)T.push('osa','osa');if(n>3)T.push('kanonier');if(n>5)T.push('mina');if(n>7)T.push('krazownik');
@@ -545,7 +545,8 @@ function start(n,endless){
 let ban=null;function banner(a,b){ban={a,b,t:2.6}}
 function hudB(){$('bombN').textContent=G.bomb;$('bBomb').classList.toggle('none',!G.bomb)}
 /* siła wrogów: kampania rośnie o pół stopnia na poziom */
-const lvl=()=>G.endless?G.n+(G.w/6|0):1+(G.n-1)*.5;
+const HARD=60; /* od tej fali tryb Bez końca przyspiesza */
+const lvl=()=>G.endless?G.n+(Math.min(G.w,HARD)/6|0)+Math.max(0,G.w-HARD)/3:1+(G.n-1)*.5;
 function add(k,x,o={}){const d=EN[k],D=DIFF[sv.diff],L=lvl()-1,hp=d.hp*grow(L)*D.hp;const e={k,x,bx:o.bx||x,y:o.y??-45,hp,max:hp,t:0,ph:0,amp:0,ty:120,...o,r:d.r,a:0,fl:0,cd:R(.8,1.8)*(d.sh||3),sp:R(.9,1.1)};if(d.m==='fall')e.vx=o.vx??R(-14,14);G.en.push(e);if(!MINI[k]&&!o.free)G.made++}
 const bossI=()=>G.endless?((G.w/8|0)-1)%clamp((sv.unl-1)/SL|0,1,8):sek%8;
 function addBoss(){const i=bossI(),D=DIFF[sv.diff],hp=[220,800,1600,3300,5000,6300,8800,12500,9500,11000,12500,14500,17000,19500,22500,27000][G.endless?i:sek]*D.hp*(G.endless?1+G.w*.03:1);G.boss={k:'boss'+(i+1),i,x:200,bx:200,y:-120,hp,max:hp,t:0,r:62,fl:0,cd:2,ph:0,a:0,sa:0,isB:1};G.en.push(G.boss);G.made++}
@@ -607,7 +608,7 @@ function step(dt){
  if(!G.done){
   for(const q of G.qe)if((q[2]-=dt)<=0){add(q[0],q[1],q[3]);q.x=1}G.qe=G.qe.filter(q=>!q.x);
   if(!G.boss&&!G.warn){G.next-=dt;if(!G.en.length&&!G.qe.length)G.next=Math.min(G.next,.7);
-   if(G.next<=0&&G.w<G.waves){G.w++;if(G.endless&&G.w%8===0){G.warn=2.500}else G.qe.push(...wave(lvl(),G.q));G.next=6.500-Math.min(2.800,lvl()*.14)}
+   if(G.next<=0&&G.w<G.waves){G.w++;if(G.endless&&G.w%8===0){G.warn=2.500}else{G.qe.push(...wave(lvl(),G.q));if(G.endless){if(G.w>HARD&&G.q()<Math.min(.6,(G.w-HARD)/80))G.qe.push(...wave(lvl(),G.q).map(q=>(q[2]+=1.800,q)));if(G.w===HARD)banner('Teraz na poważnie!','Wrogowie są coraz silniejsi')}}G.next=6.500-Math.min(2.800,lvl()*.14)}
    else if(G.w>=G.waves&&!G.en.length&&!G.qe.length){if(!G.endless&&G.n%SL===0&&!G.bossed){G.warn=2.500}else{G.done=1;G.dT=0;G.eb=[];snd('win');banner('Czysto!','')}}}
   if(G.warn){if(G.warn===2.500){snd('warn');banner('Uwaga, boss!',(lustro()?'Anty-':'')+BOSS[bossI()])}G.warn-=dt;if(G.warn<=0){G.warn=0;G.bossed=1;addBoss()}}
  }
