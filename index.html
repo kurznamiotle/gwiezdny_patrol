@@ -11,13 +11,13 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#2b0b2e;--panel:#4a1548;--panel2:#642060;--ink:#fff4e2;--mut:#e9bfd0;--red:#e8483f;--redd:#9c2430;--cream:#fff0d2;--dark:#2a1030;--mint:#7fe3cf}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:700 17px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
-h1,h2,.f{font-family:"Lilita One",Nunito,system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1,h2,.f{font-family:"Titan One",Nunito,system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
 p{margin:0}
 button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
@@ -25,8 +25,8 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 #stage{position:fixed;inset:0;margin:auto;overflow:hidden}
 canvas{display:block}
 .scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:18px 16px;gap:12px}
-.big{min-height:66px;border-radius:20px;background:var(--red);box-shadow:0 6px 0 var(--redd);font:400 27px "Lilita One",Nunito,sans-serif;color:#fff;padding:8px 18px}
-.sec{min-height:56px;border-radius:18px;background:var(--cream);color:var(--dark);box-shadow:0 5px 0 #c7a77f;font:400 21px "Lilita One",Nunito,sans-serif;padding:6px 14px}
+.big{min-height:66px;border-radius:20px;background:var(--red);box-shadow:0 6px 0 var(--redd);font:400 27px "Titan One",Nunito,sans-serif;color:#fff;padding:8px 18px}
+.sec{min-height:56px;border-radius:18px;background:var(--cream);color:var(--dark);box-shadow:0 5px 0 #c7a77f;font:400 18.500px "Titan One",Nunito,sans-serif;padding:6px 14px}
 .big:active,.sec:active{transform:translateY(3px)}
 .sec{position:relative}.sec small{display:block;font:800 13px/1.1 Nunito,sans-serif}.dot::after{content:'';position:absolute;right:-4px;top:-5px;width:20px;height:20px;border-radius:50%;background:var(--red);border:3px solid var(--cream)}
 .row{display:flex;gap:12px}.row>*{flex:1}
@@ -42,7 +42,7 @@ canvas{display:block}
 <style>
 #bPause,#bBomb{position:absolute;display:grid;place-items:center;border-radius:50%;background:#2a1030b0;border:3px solid #fff4e2cc}
 #bPause{right:10px;top:10px;width:48px;height:48px}
-#bBomb{left:12px;bottom:18px;width:74px;height:74px;font:400 26px "Lilita One",sans-serif}
+#bBomb{left:12px;bottom:18px;width:74px;height:74px;font:400 26px "Titan One",sans-serif}
 #bBomb small{font:800 13px/1 Nunito,sans-serif;display:block;text-align:center}
 #bBomb.none{opacity:.35}
 </style>
@@ -54,14 +54,14 @@ canvas{display:block}
 <style>
 #menu{justify-content:space-between}
 #menu header{text-align:center;padding-top:10px}
-#menu h1{font-size:clamp(42px,13vmin,58px);text-shadow:0 5px 0 #2a1030}
+#menu h1{font-size:clamp(36px,11vmin,50px);text-shadow:0 5px 0 #2a1030}
 #menu header p{margin-top:8px;font-size:18px;text-shadow:0 1px 4px #2a1030}
 #menu footer{display:grid;gap:14px}
 #mSet{position:absolute;right:12px;top:12px;display:grid;place-items:center;background:#2a1030a8}
 #mRank{position:absolute;left:12px;top:12px;display:grid;place-items:center;background:#2a1030a8}
 #mis{display:grid;grid-template-columns:46px 1fr auto;gap:4px 12px;align-items:center;background:#2a1030c8;border-radius:18px;padding:10px 14px}
 #mis img{width:46px;height:42px;object-fit:contain;grid-row:1/3}
-#mis b{font:400 18px/1.15 "Lilita One",sans-serif}#mis .cash{font-size:19px}
+#mis b{font:400 18px/1.15 "Titan One",sans-serif}#mis .cash{font-size:19px}
 #mis small{font-size:13px;color:var(--mut);white-space:nowrap}
 .pr{height:9px;border-radius:5px;background:#ffffff2b;overflow:hidden}.pr i{display:block;height:100%;background:var(--mint)}
 .tags{display:flex;gap:8px}
@@ -85,13 +85,13 @@ canvas{display:block}
 .top{display:flex;align-items:center;gap:12px;flex:none}
 .top h2{font-size:32px;flex:1}
 .bk{width:52px;height:52px;border-radius:16px;background:var(--panel2);font-size:26px;flex:none;line-height:1}
-.cash{display:flex;align-items:center;gap:7px;font:400 24px "Lilita One",sans-serif;flex:none}
+.cash{display:flex;align-items:center;gap:7px;font:400 24px "Titan One",sans-serif;flex:none}
 .gem{width:17px;height:23px;flex:none}
 .list{flex:1;overflow-y:auto;touch-action:pan-y;display:grid;gap:12px;align-content:start;padding-bottom:10px}
 .sek{border-radius:20px;padding:14px}
 .sek h2{font-size:22px;margin-bottom:10px}
 .lv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.lv button{aspect-ratio:1/1.2;border-radius:14px;background:var(--cream);color:var(--dark);font:400 25px/1 "Lilita One",sans-serif;padding:0;display:grid;place-content:center;gap:5px;justify-items:center}
+.lv button{aspect-ratio:1/1.2;border-radius:14px;background:var(--cream);color:var(--dark);font:400 25px/1 "Titan One",sans-serif;padding:0;display:grid;place-content:center;gap:5px;justify-items:center}
 .lv button.boss{background:var(--red);color:#fff}
 .lv button:disabled{background:#0000003d;color:#ffffff80;cursor:default}
 .st{display:flex;gap:2px}.st svg{width:14px;height:14px}
@@ -104,10 +104,10 @@ canvas{display:block}
 <style>
 .up{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;background:var(--panel);border-radius:18px;padding:11px 12px}
 .up svg{width:48px;height:48px}
-.up b{font:400 20px/1.1 "Lilita One",sans-serif;display:block}
+.up b{font:400 20px/1.1 "Titan One",sans-serif;display:block}
 .up p{font-size:14px;line-height:1.25;color:var(--mut)}
 .pip{display:flex;gap:4px;margin-top:6px}.pip i{height:7px;flex:1;max-width:26px;border-radius:4px;background:#ffffff2b}.pip i.on{background:var(--mint)}
-.buy{min-width:82px;min-height:54px;border-radius:15px;background:var(--red);box-shadow:0 4px 0 var(--redd);font:400 20px "Lilita One",sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 10px}
+.buy{min-width:82px;min-height:54px;border-radius:15px;background:var(--red);box-shadow:0 4px 0 var(--redd);font:400 20px "Titan One",sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 10px}
 .buy:disabled{background:#ffffff1f;box-shadow:none;color:#ffffffa0;cursor:default}
 .buy .gem{width:13px;height:18px}
 </style>
@@ -123,7 +123,7 @@ canvas{display:block}
 .bd span{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#ffffff14;border:4px solid #ffffff2b}
 .bd img{width:44px;height:44px;object-fit:contain;filter:grayscale(1) brightness(.55)}
 .bd.on span{background:#8a3a6c;border-color:#ffd45e}.bd.on img{filter:none}.bd.neg.on img{filter:invert(1)}
-.bd b{font:400 16px/1.1 "Lilita One",sans-serif}.bd p{font-size:13px;line-height:1.2;color:var(--mut)}.bd .pr{width:80%}
+.bd b{font:400 14px/1.15 "Titan One",sans-serif}.bd p{font-size:13px;line-height:1.2;color:var(--mut)}.bd .pr{width:80%}
 </style>
 <div class="top"><button class="bk" data-go="menu" aria-label="Wróć">‹</button><h2>Odznaki</h2><span class="cash" id="badN"></span></div>
 <div class="list" id="badL"></div>
@@ -131,7 +131,7 @@ canvas{display:block}
 
 <div id="pilot" class="scr dim hide">
 <style>#pilot{justify-content:center;text-align:center}#pilot h2{font-size:42px}
-.pl{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pl button{background:var(--panel);border:3px solid var(--panel2);border-radius:22px;padding:14px 8px 12px;font:400 28px "Lilita One",Nunito,sans-serif}
+.pl{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pl button{background:var(--panel);border:3px solid var(--panel2);border-radius:22px;padding:14px 8px 12px;font:400 28px "Titan One",Nunito,sans-serif}
 .pl img{height:min(150px,20vh);max-width:100%;object-fit:contain;display:block;margin:0 auto 12px}.pl button:active{transform:translateY(3px)}</style>
 <h2>Kto leci?</h2><p>Imię będzie na kadłubie statku.</p><div class="pl" id="pilL"></div>
 </div>
@@ -139,8 +139,8 @@ canvas{display:block}
 <div id="ranking" class="scr dim hide">
 <style>
 .rkL{display:grid;gap:10px}.rk{display:grid;grid-template-columns:44px 52px 1fr auto;gap:10px;align-items:center;background:var(--panel);border:3px solid transparent;border-radius:18px;padding:8px 14px 8px 8px;text-align:left}
-.rk.me{border-color:var(--mint)}.rk img{width:52px;height:52px;object-fit:contain}.rk span b{font:400 22px/1.1 "Lilita One",sans-serif;display:block}.rk small{font-size:13px;color:var(--mut)}
-.rk .fl{font:400 21px "Lilita One",sans-serif}.rk .ps{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:400 22px "Lilita One",sans-serif;background:#ffffff1f}
+.rk.me{border-color:var(--mint)}.rk img{width:52px;height:52px;object-fit:contain}.rk span b{font:400 20px/1.1 "Titan One",sans-serif;display:block}.rk small{font-size:13px;color:var(--mut)}
+.rk .fl{font:400 18px "Titan One",sans-serif}.rk .ps{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:400 22px "Titan One",sans-serif;background:#ffffff1f}
 .rk .p1{background:#ffd45e;color:var(--dark)}.rk .p2{background:#d8d2e6;color:var(--dark)}.rk .p3{background:#e39a5f;color:var(--dark)}.rkI{text-align:center;color:var(--mut);padding:8px}
 #end .rk{padding-block:4px}#end .rk img{height:40px}
 </style>
@@ -183,11 +183,11 @@ canvas{display:block}
 <button class="sec" id="pQuit">Zakończ lot</button>
 </div>
 <style>
-#toast{position:absolute;left:50%;top:104px;transform:translateX(-50%);width:max-content;max-width:88%;display:flex;gap:12px;align-items:center;background:var(--cream);color:var(--dark);border-radius:18px;padding:9px 16px;box-shadow:0 6px 18px #0007;pointer-events:none;font:400 18px/1.15 "Lilita One",sans-serif}
+#toast{position:absolute;left:50%;top:104px;transform:translateX(-50%);width:max-content;max-width:88%;display:flex;gap:12px;align-items:center;background:var(--cream);color:var(--dark);border-radius:18px;padding:9px 16px;box-shadow:0 6px 18px #0007;pointer-events:none;font:400 18px/1.15 "Titan One",sans-serif}
 #toast img{width:40px;height:40px;object-fit:contain;flex:none}#toast small{display:block;font:800 14px/1.2 Nunito,sans-serif}
 .ships{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .shp{background:var(--panel);border-radius:18px;padding:10px 6px;text-align:center;border:3px solid transparent;display:grid;gap:3px;justify-items:center;align-content:start}
-.shp img{height:84px;max-width:100%;object-fit:contain}.shp b{font:400 18px/1.1 "Lilita One",sans-serif}.shp small{font-size:13px;line-height:1.2;color:var(--mut)}
+.shp img{height:84px;max-width:100%;object-fit:contain}.shp b{font:400 18px/1.1 "Titan One",sans-serif}.shp small{font-size:13px;line-height:1.2;color:var(--mut)}
 .shp .cash{font-size:18px;margin-top:3px}.shp.on{border-color:var(--mint)}.shp:disabled{opacity:.7;cursor:default}
 </style>
 <div id="toast" class="hide" role="status"></div>
@@ -620,7 +620,7 @@ function bossAI(e,dt,sh){
 /* ===== RYSOWANIE LOTU ===== */
 function ship(x,y,s,t,a){
  g.globalCompositeOperation='lighter';const f=(26+Math.sin(t*38)*5)*s;for(const o of PIC.gracz?[-(SH().e||9.700),SH().e||9.700]:[0]){const X=x+(o*Math.cos(a)-34*Math.sin(a))*s,Y=y+(o*Math.sin(a)+34*Math.cos(a))*s;g.drawImage(GL.o,X-10*s,Y-9*s,20*s,f*1.600);g.drawImage(GL.w,X-5*s,Y-6*s,10*s,f)}g.globalCompositeOperation='source-over';spr('gracz',x,y,a,s)}
-function txt(s,x,y,z,al='center',col='#fff4e2'){g.font=z+'px "Lilita One",Nunito,sans-serif';g.textAlign=al;g.lineJoin='round';g.lineWidth=z*.2;g.strokeStyle=OUT;g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)}
+function txt(s,x,y,z,al='center',col='#fff4e2'){g.font=z+'px "Titan One",Nunito,sans-serif';g.textAlign=al;g.lineJoin='round';g.lineWidth=z*.2;g.strokeStyle=OUT;g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)}
 function draw(dt){
  g.setTransform(K,0,0,K,0,0);
  if(!G||mode==='menu'){drawBack(dt,.45);if(mode==='menu'&&!$('menu').classList.contains('hide'))ship(200+Math.sin(clock*.9)*9,H*.42+Math.sin(clock*1.600)*7,clamp(H/420,1.300,2),clock,Math.sin(clock*.9)*.05);return}
