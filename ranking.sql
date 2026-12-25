@@ -25,3 +25,28 @@ begin
 end $$;
 revoke execute on function public.zglos_wynik(text, integer, integer) from public;
 grant execute on function public.zglos_wynik(text, integer, integer) to anon, authenticated;
+
+-- Ranking załóg (Zagraj razem). Klucz: kody pilotów alfabetycznie, połączone plusem.
+create table if not exists public.ranking_zalog (
+  zaloga text primary key,
+  fala integer not null default 0 check (fala between 0 and 999),
+  kiedy timestamptz
+);
+insert into public.ranking_zalog (zaloga) values
+ ('judka+kubi'),('judka+maniek'),('judka+monika'),('kubi+maniek'),('kubi+monika'),('maniek+monika'),
+ ('judka+kubi+maniek'),('judka+kubi+monika'),('judka+maniek+monika'),('kubi+maniek+monika'),
+ ('judka+kubi+maniek+monika') on conflict do nothing;
+alter table public.ranking_zalog enable row level security;
+revoke all on public.ranking_zalog from anon, authenticated;
+grant select on public.ranking_zalog to anon, authenticated;
+drop policy if exists "zalogi czyta kazdy" on public.ranking_zalog;
+create policy "zalogi czyta kazdy" on public.ranking_zalog for select to anon, authenticated using (true);
+create or replace function public.zglos_zaloge(p_zaloga text, p_fala integer)
+returns setof public.ranking_zalog language plpgsql security definer set search_path = '' as $$
+begin
+  update public.ranking_zalog r set fala = p_fala, kiedy = now()
+   where r.zaloga = p_zaloga and p_fala > r.fala and p_fala <= 999;
+  return query select * from public.ranking_zalog;
+end $$;
+revoke execute on function public.zglos_zaloge(text, integer) from public;
+grant execute on function public.zglos_zaloge(text, integer) to anon, authenticated;
