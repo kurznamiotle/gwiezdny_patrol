@@ -237,7 +237,7 @@ const PIL=[['maniek','Maniek',''],['monika','Monika','m'],['judka','Judka','j'],
 const src=n=>'img/'+n+(n.startsWith('gracz')?(PIL.find(p=>p[0]===sv.pil)||PIL[0])[2]:'')+'.webp';
 
 /* Numer wersji: przy każdej zmianie gry podnieś go tutaj i w wersja.json */
-const VER=26;
+const VER=27;
 
 /* ===== RANKING (Supabase) ===== adres projektu i klucz PUBLICZNY (publishable albo anon), nigdy secret ani service_role.
    Puste = ranking wyłączony. Tabelę tworzy ranking.sql */
@@ -764,14 +764,14 @@ function draw(dt){
  for(const t of G.tx)txt(t.s,t.x,t.y,22);
  g.restore();
  /* pasek stanu */
- const sw=Math.min(22,226/G.max);
- for(let i=0;i<G.max;i++){g.fillStyle=OUT;g.beginPath();g.roundRect(12+i*sw,14,sw-2,24,5);g.fill();g.fillStyle=i<G.hp?(G.hp===1?'#ff5a4d':'#7fe3cf'):'#ffffff30';g.beginPath();g.roundRect(14.500+i*sw,16.500,sw-7,19,3);g.fill()}
- for(let i=0;i<G.shd;i++){g.strokeStyle='#7fe3cf';g.lineWidth=3;g.beginPath();g.arc(20+i*20,52,6,0,TAU);g.stroke()}
+ const sw=Math.min(15,140/G.max); /* mieści się przed numerem fali */
+ for(let i=0;i<G.max;i++){g.fillStyle=OUT;g.beginPath();g.roundRect(12+i*sw,17,sw-1.500,17,4);g.fill();g.fillStyle=i<G.hp?(G.hp===1?'#ff5a4d':'#7fe3cf'):'#ffffff30';g.beginPath();g.roundRect(13.500+i*sw,18.500,sw-4.500,14,2.500);g.fill()}
+ for(let i=0;i<G.shd;i++){g.strokeStyle='#7fe3cf';g.lineWidth=2.200;g.beginPath();g.arc(17+i*13,43,4,0,TAU);g.stroke()}
  if(CO)crewHud();
  spr('krysztal',264,26,0,.9);txt(''+G.cry,278,34,23,'left');
  if(G.boss&&G.boss.t>.5){g.fillStyle=OUT;g.beginPath();g.roundRect(48,72,304,18,9);g.fill();g.fillStyle='#e8483f';g.beginPath();g.roundRect(51,75,Math.max(8,298*G.boss.hp/G.boss.max),12,6);g.fill();}
  else if(!G.endless){g.fillStyle='#2a103099';g.beginPath();g.roundRect(0,0,W,5,0);g.fill();g.fillStyle='#fff0d2';g.fillRect(0,0,W*Math.min(1,G.w/G.waves),5)}
- else txt('Fala '+G.w,200,34,20);
+ else txt('Fala '+G.w,206,33,19);
  if(ban){ban.t-=dt;if(ban.t<=0)ban=null;else{g.globalAlpha=Math.min(1,ban.t*2,(2.600-ban.t)*4+.01);txt(ban.a,200,H*.34,46);if(ban.b)txt(ban.b,200,H*.34+36,24,'center','#ffd9b0');g.globalAlpha=1}}
  if(ts<.5&&!G.done&&!G.intro){g.globalAlpha=1-ts;txt('Dotknij i prowadź',200,H*.62,28);txt('Bez palca czas zwalnia',200,H*.62+28,18,'center','#ffd9b0');g.globalAlpha=1}
 }
