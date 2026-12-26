@@ -140,10 +140,15 @@ canvas{display:block}
 </div>
 
 <div id="pilot" class="scr dim hide">
-<style>#pilot{justify-content:center;text-align:center}#pilot h2{font-size:42px}
-.pl{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pl button{background:var(--panel);border:3px solid var(--panel2);border-radius:22px;padding:14px 8px 12px;font:400 28px "Titan One",Nunito,sans-serif}
-.pl img{height:min(150px,20vh);max-width:100%;object-fit:contain;display:block;margin:0 auto 12px}.pl button:active{transform:translateY(3px)}</style>
-<h2>Kto leci?</h2><p>Imię będzie na kadłubie statku.</p><div class="pl" id="pilL"></div>
+<style>#pilot{text-align:center;overflow-y:auto}#pilot .top h2{text-align:left}#pilS{height:min(230px,30vh);object-fit:contain;margin:0 auto;display:block}
+#pilI{width:100%;min-height:72px;border-radius:20px;border:3px solid var(--panel2);background:var(--panel);color:var(--ink);text-align:center;font:400 34px "Titan One",Nunito,sans-serif;padding:0 10px;user-select:text;-webkit-user-select:text}
+#pilI:focus{outline:none;border-color:var(--mint)}#pilI::placeholder{color:#ffffff40}#pilC{font-size:14px;color:var(--mut)}#pilN{min-height:1.4em;font-size:15px;color:#ffd9b0}</style>
+<div class="top"><button class="bk hide" id="pilX" aria-label="Wróć">‹</button><h2>Kto leci?</h2></div>
+<label for="pilI">Wpisz imię, a pojawi się na kadłubie</label>
+<input id="pilI" maxlength="10" placeholder="Imię" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+<p id="pilC"></p><p id="pilN" role="status"></p>
+<img id="pilS" alt="Podgląd statku z imieniem">
+<button class="big" id="pilOk">Gotowe</button>
 </div>
 
 <div id="ranking" class="scr dim hide">
@@ -183,7 +188,7 @@ canvas{display:block}
 
 <div id="settings" class="scr dim hide">
 <div class="top"><button class="bk" data-go="menu" aria-label="Wróć">‹</button><h2>Ustawienia</h2></div>
-<p>Pilot</p><div class="tags" id="pils"></div>
+<p>Imię na statku</p><div class="row" style="align-items:center"><b id="pilT" class="f" style="font-size:26px"></b><button class="sec" id="pilE">Zmień</button></div>
 <p>Trudność</p><div class="tags" id="diffs"></div>
 <p>Dźwięk</p><div class="row"><button class="sec" id="mMus"></button><button class="sec" id="mSnd"></button></div>
 <p style="margin-top:auto;text-align:center;color:var(--mut);font-size:14px" id="ver"></p>
@@ -230,14 +235,15 @@ canvas{display:block}
    Wrogowie i bossowie patrzą W DÓŁ, statek gracza W GÓRĘ. Brak wpisu = rysunek z kodu.
    Nazwy: gracz spodek osa kanonier skala odlamek mina krazownik boss1 boss2 boss3 boss4 */
 const IMAGES={};
-for(const n of ['gracz','gracz1','gracz2','gracz3','spodek','osa','kanonier','skala','odlamek','mina','krazownik','boss1','boss2','boss3','boss4','boss5','boss6','boss7','boss8','krysztal','p_hp','p_star','p_bomb','rakieta','meduza','zolw','duch','ul','dron','skrzyd1','skrzyd2','skrzyd3','skorka1','skorka2','skorka3','skorka4','imie','imiem','imiej','imiek'])IMAGES[n]='img/'+n+'.webp';
+for(const n of ['gracz','gracz1','gracz2','gracz3','spodek','osa','kanonier','skala','odlamek','mina','krazownik','boss1','boss2','boss3','boss4','boss5','boss6','boss7','boss8','krysztal','p_hp','p_star','p_bomb','rakieta','meduza','zolw','duch','ul','dron','skrzyd1','skrzyd2','skrzyd3','skorka1','skorka2','skorka3','skorka4'])IMAGES[n]='img/'+n+'.webp';
 
-/* ===== PILOCI ===== kod, imię, końcówka plików statków */
-const PIL=[['maniek','Maniek',''],['monika','Monika','m'],['judka','Judka','j'],['kubi','Kubi','k']];
-const src=n=>'img/'+n+(n.startsWith('gracz')?(PIL.find(p=>p[0]===sv.pil)||PIL[0])[2]:'')+'.webp';
+/* ===== PILOCI ===== imię wpisuje gracz; w zapisie i rankingu małymi literami, '+' jest zajęty na nazwy załóg */
+const NMAX=10,cleanN=t=>String(t==null?'':t).normalize('NFC').replace(/[^\p{L}\p{N} -]/gu,'').replace(/^[ -]+/,'').replace(/ {2,}/g,' ').slice(0,NMAX),pilK=t=>cleanN(t).trim().toLowerCase();
+const nameOf=k=>pilK(k).replace(/(^|[ -])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase())||'Pilot';
+const src=n=>'img/'+n+'.webp';
 
 /* Numer wersji: przy każdej zmianie gry podnieś go tutaj i w wersja.json */
-const VER=27;
+const VER=28;
 
 /* ===== RANKING (Supabase) ===== adres projektu i klucz PUBLICZNY (publishable albo anon), nigdy secret ani service_role.
    Puste = ranking wyłączony. Tabelę tworzy ranking.sql */
@@ -359,24 +365,25 @@ let rankJob=null;
 function syncRank(){ /* pobiera ranking i dosyła wyniki zdobyte bez internetu */
  if(!SB.url)return Promise.resolve();
  return rankJob=rankJob||(async()=>{try{
-  rank=await sb('ranking?select=pilot,fala,statek,kiedy');
-  for(const p in sv.recs){const s=rank.find(x=>x.pilot===p);if(s&&sv.recs[p]>s.fala)rank=await sb('rpc/zglos_wynik',{p_pilot:p,p_fala:Math.min(999,sv.recs[p]),p_statek:sv.recS[p]||0})}
-  rankC=await sb('ranking_zalog?select=zaloga,fala,kiedy');
-  for(const k in sv.co){const s=rankC.find(x=>x.zaloga===k);if(s&&sv.co[k]>s.fala)rankC=await sb('rpc/zglos_zaloge',{p_zaloga:k,p_fala:Math.min(999,sv.co[k])})}
+  rank=await sb('ranking?select=pilot,fala,statek,kiedy&order=fala.desc&limit=100');
+  for(const p in sv.recs){const s=rank.find(x=>x.pilot===p);if(p&&sv.recs[p]>(s?s.fala:0))rank=await sb('rpc/zglos_wynik',{p_pilot:p,p_fala:Math.min(999,sv.recs[p]),p_statek:sv.recS[p]||0})}
+  rankC=await sb('ranking_zalog?select=zaloga,fala,kiedy&order=fala.desc&limit=100');
+  for(const k in sv.co){const s=rankC.find(x=>x.zaloga===k);if(k.includes('+')&&sv.co[k]>(s?s.fala:0))rankC=await sb('rpc/zglos_zaloge',{p_zaloga:k,p_fala:Math.min(999,sv.co[k])})}
   rankErr=0}catch(e){rankErr=1}rankJob=null;drawRank()})();
 }
 const ago=k=>{if(!k)return'';const d=new Date(k),n=new Date(),q=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);return q<=0?'dzisiaj':q===1?'wczoraj':d.toLocaleDateString('pl-PL',{day:'numeric',month:'long'})};
 function rankHtml(){
  if(!rank)return`<p class="rkI">${rankErr?'Nie udało się pobrać rankingu. Twój rekord jest bezpieczny i wyśle się, gdy wróci internet.':'Pobieram ranking...'}</p>`;
- const L=PIL.map(p=>{const s=rank.find(x=>x.pilot===p[0])||{fala:0};return{p,f:Math.max(+s.fala||0,sv.recs[p[0]]||0),s}}).sort((a,b)=>b.f-a.f);
- return L.map(o=>{const pos=L.filter(x=>x.f>o.f).length+1,sh=SHIPS[o.s.statek]?+o.s.statek||'':'';return`<div class="rk ${o.p[0]===sv.pil?'me':''}"><b class="ps p${o.f?pos:0}">${o.f?pos:'-'}</b><img src="img/gracz${sh}${o.p[2]}.webp" alt=""><span><b>${o.p[1]}</b><small>${o.f?ago(o.s.kiedy):'jeszcze bez lotu'}</small></span><b class="fl">${o.f?'Fala '+o.f:''}</b></div>`}).join('')+(rankErr?'<p class="rkI">Brak połączenia. To ostatni znany ranking.</p>':'');
+ const M={};for(const x of rank)M[pilK(x.pilot)]={f:+x.fala||0,s:x};for(const k in sv.recs)if(!M[k]||sv.recs[k]>M[k].f)M[k]={f:sv.recs[k],s:M[k]?M[k].s:{statek:sv.recS[k]}};if(sv.pil&&!M[sv.pil])M[sv.pil]={f:0,s:{}};
+ const L=Object.keys(M).filter(k=>k&&(M[k].f||k===sv.pil)).map(k=>({p:k,...M[k]})).sort((a,b)=>b.f-a.f).slice(0,40);
+ return L.map(o=>{const pos=L.filter(x=>x.f>o.f).length+1,sh=SHIPS[o.s.statek]?+o.s.statek:0;return`<div class="rk ${o.p===sv.pil?'me':''}"><b class="ps p${o.f?pos:0}">${o.f?pos:'-'}</b><img src="${nmSrc(sh,o.p)}" alt=""><span><b>${nameOf(o.p)}</b><small>${o.f?ago(o.s.kiedy):'jeszcze bez lotu'}</small></span><b class="fl">${o.f?'Fala '+o.f:''}</b></div>`}).join('')+(rankErr?'<p class="rkI">Brak połączenia. To ostatni znany ranking.</p>':'');
 }
 /* ranking załóg: te same osoby to ta sama załoga, bez względu na to, kto założył lot */
 function crewHtml(){
  if(!rankC&&!rankErr)return'<p class="rkI">Pobieram ranking...</p>';
  const M={};for(const x of rankC||[])if(x.fala)M[x.zaloga]={f:x.fala,d:x.kiedy};for(const k in sv.co)if(k.includes('+')&&sv.co[k]>(M[k]?M[k].f:0))M[k]={f:sv.co[k]};
- const L=Object.entries(M).sort((a,b)=>b[1].f-a[1].f);if(!L.length)return'<p class="rkI">Jeszcze żadna załoga nie leciała. Kliknij Zagraj razem w menu.</p>';
- return L.map(([k,o])=>{const n=k.split('+'),P2=PIL.filter(p=>n.includes(p[0])),pos=L.filter(x=>x[1].f>o.f).length+1;return`<div class="rk zl ${n.includes(sv.pil)?'me':''}"><b class="ps p${pos}">${pos}</b><span><b>${P2.length===4?'Cała załoga':P2.map(p=>p[1]).join(' + ')}</b><small>${ago(o.d)||'czeka na wysłanie'}</small></span><b class="fl">Fala ${o.f}</b></div>`}).join('')+(rankErr?'<p class="rkI">Brak połączenia. To ostatni znany ranking.</p>':'');
+ const L=Object.entries(M).sort((a,b)=>b[1].f-a[1].f).slice(0,40);if(!L.length)return'<p class="rkI">Jeszcze żadna załoga nie leciała. Kliknij Zagraj razem w menu.</p>';
+ return L.map(([k,o])=>{const n=k.split('+'),pos=L.filter(x=>x[1].f>o.f).length+1;return`<div class="rk zl ${n.includes(sv.pil)?'me':''}"><b class="ps p${pos}">${pos}</b><span><b>${n.map(nameOf).join(' + ')}</b><small>${ago(o.d)||'czeka na wysłanie'}</small></span><b class="fl">Fala ${o.f}</b></div>`}).join('')+(rankErr?'<p class="rkI">Brak połączenia. To ostatni znany ranking.</p>':'');
 }
 function drawRank(){for(const e of document.querySelectorAll('.rkL'))e.innerHTML=e.id==='rkM'&&rT==='co'?crewHtml():rankHtml();for(const b of document.querySelectorAll('[data-r]'))b.setAttribute('aria-pressed',b.dataset.r===rT);$('rkGo').textContent=rT==='co'?'Zagraj razem':'Lecę po rekord!';$('rkGo').style.display=rT==='co'||endOk()?'':'none';$('rkN').classList.toggle('hide',rT==='co'||endOk())}
 function rankS(){show('ranking');drawRank();syncRank()}
@@ -452,7 +459,21 @@ function el(x,cx,cy,rx,ry,f,lw=2.4){x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,TAU)
 function eye(x,cx,cy,r,col){el(x,cx,cy,r,r,rg(x,'#fff',col,cx,cy,r));el(x,cx,cy+r*.15,r*.42,r*.42,OUT,0);el(x,cx-r*.3,cy-r*.32,r*.2,r*.2,'#fff',0)}
 /* barwa, którą malujemy: czerwień Komety, błękit Strzały, fiolet Tarana, turkus Widma */
 const ACC=[[335,15],[196,262],[255,320],[160,205]],painted={};
-const paintShip=i=>paintIm(PIC['gracz'+(i||'')],ACC[i]||ACC[0]);
+const paintShip=(i,pil=sv.pil)=>named(paintIm(PIC['gracz'+(i||'')],ACC[i]||ACC[0]),i||0,pil);
+/* styl napisu: kolor, obwódka, środek w pionie, wielkość, najdłuższy napis; kolejno Kometa, Strzała, Taran, Widmo, skórki */
+const NST=[['#2a1030','',.775,38],['#1a225a','',.722,32,150],['#ffe28c','#2a1030',.764,36],['#e6ffe0','#123018',.775,36],['#fff0c8','#2a1030',.765,37]];
+function putName(x,w,h,st,pil){ /* pionowo pod kabiną, długie imię samo się zmniejsza */
+ const t=nameOf(pil).toUpperCase(),q=h/560;x.save();x.translate(w/2,h*st[2]);x.rotate(-Math.PI/2);x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
+ let z=st[3]*q;x.font=z+'px "Titan One",sans-serif';z*=Math.min(1,(st[4]||176)*q/x.measureText(t).width);x.font=z+'px "Titan One",sans-serif';if(st[1]){x.lineWidth=z*.24;x.strokeStyle=st[1];x.strokeText(t,0,z*.05)}x.fillStyle=st[0];x.fillText(t,0,z*.05);x.restore()}
+let nmL=[];function named(im,st,pil){
+ if(!im||!pil)return im;const k='n'+st+'|'+(im.src||im.id)+'|'+pil;if(painted[k])return painted[k];
+ const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);putName(x,im.width,im.height,NST[st],pil);
+ nmL.push(k);if(nmL.length>14)delete painted[nmL.shift()];return painted[k]=c}
+function nmSrc(ship,pil){ /* mały obrazek statku z imieniem na listy */
+ const im=PIC['gracz'+(ship||'')];if(!im)return src('gracz'+(ship||''));const c=document.createElement('canvas');c.height=180;c.width=180*im.width/im.height;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);putName(x,c.width,c.height,NST[ship||0],pil);return c.toDataURL()}
+/* litery na kadłub: po dociągnięciu czcionki maluje jeszcze raz */
+const fontOk=Promise.all(['A','Ł'].map(t=>document.fonts?document.fonts.load('40px "Titan One"',t):0)).catch(()=>{});
+fontOk.then(()=>{for(const k of nmL)delete painted[k];nmL=[];if(SP.gracz&&!G)drawPlayer(sv.up.gun)});
 function paintIm(im,acc){
  const q=PAINT.hull[PT().hull];if(!im||!q||q.h===undefined)return im;
  const k=im.src+PT().hull;if(painted[k])return painted[k];
@@ -460,13 +481,10 @@ function paintIm(im,acc){
   for(let j=0;j<d.length;j+=4){if(!d[j+3])continue;const R1=d[j],G1=d[j+1],B1=d[j+2],M=Math.max(R1,G1,B1),m=Math.min(R1,G1,B1),C=M-m;if(M<72||C<M*.3)continue;
    let h=M===R1?(G1-B1)/C:M===G1?2+(B1-R1)/C:4+(R1-G1)/C;h=(h*60+360)%360;if(lo>hi?h<lo&&h>hi:h<lo||h>hi)continue;
    const S2=Math.min(1,C/M*q.s),V=Math.min(255,M*q.v),f=n=>{const z=(n+q.h/60)%6;return V-V*S2*Math.max(0,Math.min(z,4-z,1))};d[j]=f(5);d[j+1]=f(3);d[j+2]=f(1)}
-  x.putImageData(D,0,0);return painted[k]=c}catch(e){return im}
+  x.putImageData(D,0,0);c.id=k;return painted[k]=c}catch(e){return im}
 }
 /* legendarna skórka: gotowy wygląd plus imię pilota na kadłubie */
-function skinImg(pil=sv.pil){
- const q=PAINT.skin[PT().skin],im=q&&q.im&&PIC[q.im];if(!im)return null;const suf=(PIL.find(p=>p[0]===pil)||PIL[0])[2],k=q.im+suf;if(painted[k])return painted[k];
- const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);const t=PIC['imie'+suf];if(t)x.drawImage(t,im.width/2-t.width/2,im.height*.765-t.height/2);return painted[k]=c;
-}
+function skinImg(pil=sv.pil){const q=PAINT.skin[PT().skin];return q&&q.im&&PIC[q.im]?named(PIC[q.im],4,pil):null}
 const shipSrc=i=>{const o=paintShip(i);return o&&o.toDataURL?(o.url=o.url||o.toDataURL()):src('gracz'+(i||''))};
 /* dron zmienia wygląd od 4. i od 8. stopnia siły; granat maluje się razem z kadłubem */
 const wSt=()=>sv.wing.d>=8?3:sv.wing.d>=4?2:1;
@@ -807,9 +825,8 @@ function loop(t){
    Każdy telefon liczy swój statek i swoje trafienia, założyciel liczy wrogów, pociski i znajdźki i rozsyła je ok. 30 razy na sekundę.
    Telefony łączą się bezpośrednio (WebRTC). Supabase Realtime tylko je zapoznaje, a gdy się nie uda, przekazuje dane w zastępstwie. */
 let CO=null,LQ=0;
-const CID=Math.random().toString(36).slice(2,9),PCOL={maniek:'#ff8a5c',monika:'#ff86cf',judka:'#c39bff',kubi:'#5cb8ff'};
+const CID=Math.random().toString(36).slice(2,9),PCOL=['#ff8a5c','#ff86cf','#c39bff','#5cb8ff']; /* kolory miejsc w załodze */
 const far=()=>!!CO&&!CO.host,crewN=()=>CO?CO.crew.length:1,hpM=()=>1+.55*(crewN()-1),SC=()=>CO?(crewN()>2?.7:.8):1;
-const nameOf=p=>(PIL.find(x=>x[0]===p)||PIL[0])[1];
 const KN=[...Object.keys(EN),'boss1','boss2','boss3','boss4','boss5','boss6','boss7','boss8'],IN=['krysztal','p_hp','p_star','p_bomb'];
 function alives(){P.mag=sv.up.mag;const a=G.done!==-1&&!G.down?[P]:[];if(CO)for(const q of CO.q)if(q.on&&!q.down)a.push(q);return a}
 function tgt(e){ /* kogo namierza wróg: co kilka sekund losuje na nowo */
@@ -873,8 +890,8 @@ function lobby(sync){show('coop');lobbyD();coMsg('');if(sync&&CO){if(CO.host){Ob
 function lobbyD(){
  const c=CO,on=!!c&&(c.host?1:!!c.hid);$('coA').classList.toggle('hide',!!on);$('coB').classList.toggle('hide',!on);$('coHan').classList.toggle('hide',!on);$('coGo').classList.toggle('hide',!on||!c.host);
  if(!on)return;$('coNr').lastElementChild.textContent=c.in||c.ok?c.code:'....';if(c.in)c.ok=1;
- $('coL').innerHTML=c.crew.map(m=>{const p=c.peers[c.host?m.id:c.hid],me=m.id===CID,s=m.n===0?'założyciel':!c.host&&!me?'w załodze':p2p(p)?'połączenie bezpośrednie':p&&p.t0&&Date.now()-p.t0<12e3?'łączę...':'przez serwer, może przycinać',x=PIL.find(q=>q[0]===m.pil)||PIL[0];
-  return`<div class="rk ${me?'me':''}"><img src="img/gracz${m.lo.ship||''}${x[2]}.webp" alt=""><span><b>${x[1]}${me?' (Ty)':''}</b><small>${s}</small></span><i style="background:${PCOL[x[0]]}"></i></div>`}).join('')+(c.crew.length<4?`<div class="wolne">${c.host?'Czekam na kolejną osobę':'Wolne miejsce'}</div>`:'');
+ $('coL').innerHTML=c.crew.map(m=>{const p=c.peers[c.host?m.id:c.hid],me=m.id===CID,s=m.n===0?'założyciel':!c.host&&!me?'w załodze':p2p(p)?'połączenie bezpośrednie':p&&p.t0&&Date.now()-p.t0<12e3?'łączę...':'przez serwer, może przycinać';
+  return`<div class="rk ${me?'me':''}"><img src="${nmSrc(SHIPS[m.lo.ship]?+m.lo.ship:0,m.pil)}" alt=""><span><b>${nameOf(m.pil)}${me?' (Ty)':''}</b><small>${s}</small></span><i style="background:${PCOL[m.n&3]}"></i></div>`}).join('')+(c.crew.length<4?`<div class="wolne">${c.host?'Czekam na kolejną osobę':'Wolne miejsce'}</div>`:'');
  $('coGo').disabled=c.crew.length<2;$('coGo').style.opacity=c.crew.length<2?.5:1;if(!c.host&&!$('coMsg').textContent)coMsg('Założyciel daje start');
 }
 $('coNew').onclick=coNew;$('coBack').onclick=()=>{if(CO&&!CO.hid){coLeave(1);coMsg('');return}coLeave();menu()};
@@ -902,13 +919,14 @@ function got(id,o){
   if(o.t==='czy'){rel({t:'zajete',to:id});return}
   if(o.t==='zajete'&&c.crew.length<2){coLeave(1);coNew();return}
   if(o.t==='hi'){
+   o.pil=pilK(o.pil);if(!o.pil||!o.lo||!o.lo.up)return;
    if(p){const m=c.crew.find(x=>x.id===id);m.pil=o.pil;m.lo=o.lo;say(id,{t:'ok',c:c.crew});if(!p2p(p)&&Date.now()-p.t0>5e3)rtc(id,1);return}
    const old=c.crew.find(x=>x.pil===o.pil);if(old&&old.n&&Date.now()-c.peers[old.id].seen>3500)drop1(old.id);
-   const no=o.v!==VER?(o.v<VER?'Masz starszą wersję gry. Zamknij ją i otwórz ponownie.':'Założyciel ma starszą wersję gry. Niech zamknie ją i otworzy ponownie.'):c.crew.length>3?'W tym locie jest już komplet.':c.crew.some(x=>x.pil===o.pil)?nameOf(o.pil)+' już jest w tym locie. Zmień pilota w ustawieniach.':'';
+   const no=o.v!==VER?(o.v<VER?'Masz starszą wersję gry. Zamknij ją i otwórz ponownie.':'Założyciel ma starszą wersję gry. Niech zamknie ją i otworzy ponownie.'):c.crew.length>3?'W tym locie jest już komplet.':c.crew.some(x=>x.pil===o.pil)?nameOf(o.pil)+' już jest w tym locie. Zmień imię w ustawieniach.':'';
    if(no){rel({t:'no',to:id,why:no});return}
    let n=1;while(c.crew.some(x=>x.n===n))n++;c.peers[id]={id,seen:Date.now(),t0:Date.now()};c.crew=[...c.crew,{id,n,pil:o.pil,lo:o.lo}];rel({t:'ok',to:id,c:c.crew});all({t:'crew',c:c.crew});rtc(id,1);snd('pow');crewCh();if(mode==='play'||mode==='pause')say(id,startMsg());return}
   if(!p){if(o.t!=='pa')rel({t:'koniec',to:id});return}
-  if(o.t==='lo'){Object.assign(c.crew.find(x=>x.id===id),{pil:o.pil,lo:o.lo});all({t:'crew',c:c.crew});lobbyD();return}
+  if(o.t==='lo'){if(c.crew.some(x=>x.id!==id&&x.pil===pilK(o.pil)))return;Object.assign(c.crew.find(x=>x.id===id),{pil:pilK(o.pil),lo:o.lo});all({t:'crew',c:c.crew});lobbyD();return}
   if(o.t==='pa'){drop1(id);return}
   if(!G)return;
   if(o.t==='ram'){const e=G.en.find(x=>x.id===o.i);if(e)hurtE(e,40)}
@@ -934,7 +952,7 @@ function got(id,o){
  if(o.t==='go')goOn();
  if(o.t==='end')coEnd2(o.w);
 }
-function setCrew(l){CO.crew=l;const m=l.find(x=>x.id===CID);if(m)CO.n=m.n}
+function setCrew(l){l.forEach(m=>m.pil=pilK(m.pil));CO.crew=l;const m=l.find(x=>x.id===CID);if(m)CO.n=m.n}
 function coPause(){const w=nameOf(sv.pil);if(CO.host)all({t:'pz',w});else say(CO.hid,{t:'pz',w})}
 function coGo(){if(CO.host){all({t:'go'});goOn()}else{CO.ask=CO.ask||Date.now();$('pH').textContent='Łączę...';say(CO.hid,{t:'go'})}}
 function goOn(){if(mode!=='pause')return;CO.ask=0;for(const id in CO.peers)CO.peers[id].seen=Date.now();CO.buf=[];CO.off=1e12;mode='play';show(null)}
@@ -950,7 +968,7 @@ function syncQ(){ /* statki pozostałych */
  const c=CO;c.q=c.crew.filter(m=>m.id!==CID).map(m=>{let q=c.q.find(x=>x.id===m.id);if(q){return q}
   const L=m.lo;q={id:m.id,n:m.n,pil:m.pil,lo:L,x:W*(m.n+.5)/4,y:H+60,hp:1,max:1,shd:0,star:0,down:0,rv:0,fire:0,mT:1,wT:0,sc:0,inv:0,vx:0,mag:L.up.mag,wg:Array.from({length:L.wing.n},(_,i)=>({s:i?-1:1,x:200,y:H+80,f:.3*i})),sp:'gracz',dr:'skrzyd'};
   const pt=L.paint,ks=PAINT.shot[pt.shot];q.kula=!pt.shot||!ks?'kula'+Math.min(4,L.up.gun>>1):'kulaP'+(ks.rb?1+m.n:pt.shot);q.fr=FIRE[pt.fire]||(pt.fire?FIRE[1+m.n]:GL.o);q.e=pt.skin?9.700:(SHIPS[L.ship]||SHIPS[0]).e||9.700;
-  const suf=(PIL.find(x=>x[0]===m.pil)||PIL[0])[2],im=new Image();im.onload=()=>{const t=tryP;tryP=pt;try{const o=skinImg(m.pil)||paintIm(im,ACC[L.ship]||ACC[0]);SP['s_'+m.pil]={c:o,w:84*o.width/o.height,h:84};q.sp='s_'+m.pil;const d=paintIm(PIC['skrzyd'+(L.wing.d>=8?3:L.wing.d>=4?2:1)],[196,262]);if(d){SP['d_'+m.pil]={c:d,w:36*d.width/d.height,h:36};q.dr='d_'+m.pil}}finally{tryP=t}};im.src='img/gracz'+(L.ship||'')+suf+'.webp';
+  {const t=tryP;tryP=pt;try{const o=skinImg(m.pil)||paintShip(L.ship,m.pil)||SP.gracz.c;SP['s_'+m.pil]={c:o,w:84*o.width/o.height,h:84};q.sp='s_'+m.pil;const d=paintIm(PIC['skrzyd'+(L.wing.d>=8?3:L.wing.d>=4?2:1)],[196,262]);if(d){SP['d_'+m.pil]={c:d,w:36*d.width/d.height,h:36};q.dr='d_'+m.pil}}finally{tryP=t}}
   return q});
 }
 function moveQ(dt){for(const q of CO.q){if(!q.on)continue;const k=Math.min(1,dt*20),ox=q.x;q.x+=(q.tx-q.x)*k;q.y+=(q.ty-q.y)*k;q.vx+=((q.x-ox)/(dt||.016)-q.vx)*Math.min(1,dt*10);if(!q.down&&!G.done)guns(q,q.lo,q,dt)}}
@@ -1035,12 +1053,12 @@ function sos(x,y,rv,sp,nm,col){
  if(rv>0){g.strokeStyle='#7fe3cf';g.lineWidth=6;g.beginPath();g.arc(x,y,44,-Math.PI/2,-Math.PI/2+rv*TAU);g.stroke()}
  txt('SOS',x,y-50,20,'center','#ffb0a4');if(nm)txt(nm,x,y+64,15,'center',col)}
 function drawCrew(){
- for(const q of CO.q){if(!q.on)continue;const c=PCOL[q.pil],nm=nameOf(q.pil);if(q.down){sos(q.x,q.y,q.rv,q.sp,nm,c);continue}
+ for(const q of CO.q){if(!q.on)continue;const c=PCOL[q.n&3],nm=nameOf(q.pil);if(q.down){sos(q.x,q.y,q.rv,q.sp,nm,c);continue}
   ringP(q.x,q.y,c);if(!q.inv||Math.sin(clock*32)>-.3)ship(q.x,q.y,SC(),clock,clamp(q.vx*.0009,-.28,.28),q);for(const w of q.wg)spr(q.dr,w.x,w.y,0,SC());
   if(q.shd>0){g.strokeStyle='#7fe3cf';g.lineWidth=2;g.globalAlpha=.5;g.beginPath();g.arc(q.x,q.y,46*SC(),0,TAU);g.stroke();g.globalAlpha=1}txt(nm,q.x,q.y+54*SC()+8,15,'center',c)}
- if(G.down)sos(P.x,P.y,G.rv,'gracz','',0);else ringP(P.x,P.y,PCOL[sv.pil]||'#fff4e2',1);
+ if(G.down)sos(P.x,P.y,G.rv,'gracz','',0);else ringP(P.x,P.y,PCOL[CO.n&3],1);
 }
-function crewHud(){CO.q.forEach((q,i)=>{const y=112+i*22,c=PCOL[q.pil];txt(nameOf(q.pil),12,y,15,'left',c);g.fillStyle='#2a1030';g.beginPath();g.roundRect(74,y-12,64,13,5);g.fill();if(q.down)txt('SOS',106,y,14,'center','#ff8a7d');else{g.fillStyle=c;g.beginPath();g.roundRect(76,y-10,Math.max(4,60*clamp(q.hp/q.max,0,1)),9,3);g.fill()}})}
+function crewHud(){CO.q.forEach((q,i)=>{const y=106+i*20,c=PCOL[q.n&3];g.fillStyle='#2a1030';g.beginPath();g.roundRect(12,y-11,52,12,5);g.fill();if(q.down)txt('SOS',38,y,13,'center','#ff8a7d');else{g.fillStyle=c;g.beginPath();g.roundRect(14,y-9,Math.max(4,48*clamp(q.hp/q.max,0,1)),8,3);g.fill()}txt(nameOf(q.pil),70,y,14,'left',c)})}
 /* --- koniec --- */
 function coEnd2(w){
  if(!G||mode==='end')return;const[key,rec]=coRec(w);
@@ -1066,11 +1084,16 @@ function menu(){
  $('mEnd').disabled=!endOk();$('mEnd').style.opacity=endOk()?1:.55;$('mBad').textContent='Odznaki '+Object.keys(sv.bad).length+'/'+BAD.length;
  const m=mission(),M=MIS[m.i];$('mis').innerHTML=`<img src="${src(M[3])}" alt=""><b>${m.ok?'Misja wykonana!':M[2]}</b>${m.ok?'<small>Nowa jutro</small>':`<span class="cash">${GEM}${prize()}</span>`}<div class="pr" style="grid-column:2"><i style="width:${m.p/M[1]*100}%"></i></div><small>${m.ok&&sv.str>1?sv.str+'. dzień z rzędu':m.p+' / '+M[1]}</small>`;
 }
-function pilots(){$('pilL').innerHTML=PIL.map(p=>`<button data-p="${p[0]}"><img src="img/gracz${p[2]}.webp" alt="">${p[1]}</button>`).join('');show('pilot')}
-async function setPilot(p,back){if(!sv.pil&&sv.rec&&!Object.keys(sv.recs).length)sv.recs[p]=sv.rec;sv.pil=p;save();syncRank();await loadPics('gracz');drawPlayer(sv.up.gun);back()}
+let pilB=null;function pilots(back){pilB=back||null;const e=$('pilI');e.value=sv.pil?nameOf(sv.pil):'';$('pilX').classList.toggle('hide',!back);show('pilot');pilV()}
+function pilV(){const v=cleanN($('pilI').value),k=pilK(v);$('pilC').textContent=v.length+' / '+NMAX;$('pilS').src=nmSrc(sv.ship,k||' ');$('pilOk').disabled=!k;$('pilOk').style.opacity=k?1:.5;
+ $('pilN').textContent=k&&k!==sv.pil&&(sv.recs[k]||rank&&rank.some(x=>pilK(x.pilot)===k&&x.fala))?'To imię jest już w rankingu. Grasz dalej na jego konto.':''}
+function setPilot(p,back){if(!sv.pil&&sv.rec&&!Object.keys(sv.recs).length)sv.recs[p]=sv.rec;sv.pil=p;save();syncRank();drawPlayer(sv.up.gun);back()}
+$('pilI').oninput=e=>{const v=cleanN(e.target.value);if(!e.isComposing&&v!==e.target.value)e.target.value=v;pilV()};
+$('pilI').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('pilOk').click()};
+$('pilOk').onclick=()=>{const k=pilK($('pilI').value);if(!k)return;$('pilI').blur();setPilot(k,pilB||menu)};$('pilX').onclick=()=>(pilB||menu)();
 function settings(){
  $('ver').textContent='Wersja gry: '+VER;
- $('pils').innerHTML=PIL.map(p=>`<button data-p="${p[0]}" data-back="1" aria-pressed="${sv.pil===p[0]}">${p[1]}</button>`).join('');
+ $('pilT').textContent=nameOf(sv.pil);
  $('diffs').innerHTML=DIFF.map((d,i)=>`<button data-d="${i}" aria-pressed="${sv.diff===i}">${d.n}</button>`).join('');sndT();show('settings');
 }
 function sndT(){for(const[k,n,v]of[['Snd','Dźwięki',sv.snd],['Mus','Muzyka',sv.mus]])for(const m of'mp')$(m+k).textContent=n+': '+(v?'tak':'nie')}
@@ -1125,15 +1148,14 @@ function finish(win){
  $('eN').onclick=()=>next?start(n+1):G.endless||!win?start(n,G.endless):start(5,true);
  $('eR').onclick=()=>start(n,G.endless);$('eR').classList.toggle('hide',!win);const rk=!!(G.endless&&SB.url);$('eRk').classList.toggle('hide',!rk);$('eG').classList.toggle('hide',rk);if(rk){$('eT').textContent='Fala '+G.w;drawRank();syncRank()}show('end');
 }
-function pause(who){if(mode!=='play'||G.done)return;mode='pause';touch=null;save();$('pRe').classList.toggle('hide',!!CO);$('pH').textContent=typeof who==='string'?'Pauza: '+who:'Pauza';show('pause');if(CO&&typeof who!=='string')coPause()}
+function pause(who){if(mode!=='play'||G.done)return;mode='pause';touch=null;save();$('pRe').classList.toggle('hide',!!CO);$('pH').textContent=typeof who==='string'?'Pauza: '+nameOf(who):'Pauza';show('pause');if(CO&&typeof who!=='string')coPause()}
 $('bPause').onclick=()=>pause();$('bBomb').addEventListener('pointerdown',e=>{e.preventDefault();bomb()});
 $('pGo').onclick=()=>{audio();if(CO)return coGo();mode='play';show(null)};$('pRe').onclick=()=>start(G.n,G.endless);
 $('pQuit').onclick=()=>{if(CO)return coQuit();sv.cry+=Math.round(G.cry*(1+sv.mas.mag*.05));if(G.endless)record(G.w);save();if(G.endless)syncRank();menu()};
-$('mPlay').onclick=()=>start(cur());$('hFly').onclick=()=>CO?menu():start(cur());$('mCo').onclick=()=>coopS();$('mMap').onclick=mapS;$('mBad').onclick=badS;$('mSet').onclick=settings;$('mRank').onclick=rankS;$('rkGo').onclick=()=>rT==='co'?coopS():start(5,true);$('mRank').classList.toggle('hide',!SB.url);$('mHan').onclick=()=>hangar('up');$('mEnd').onclick=()=>start(5,true);$('eHan').onclick=()=>{back(secOf(cur()));hangar('up')};
+$('mPlay').onclick=()=>start(cur());$('hFly').onclick=()=>CO?menu():start(cur());$('mCo').onclick=()=>coopS();$('mMap').onclick=mapS;$('mBad').onclick=badS;$('mSet').onclick=settings;$('pilE').onclick=()=>pilots(settings);$('mRank').onclick=rankS;$('rkGo').onclick=()=>rT==='co'?coopS():start(5,true);$('mRank').classList.toggle('hide',!SB.url);$('mHan').onclick=()=>hangar('up');$('mEnd').onclick=()=>start(5,true);$('eHan').onclick=()=>{back(secOf(cur()));hangar('up')};
 $('mMus').onclick=$('pMus').onclick=()=>{sv.mus=!sv.mus;save();audio();musOn();sndT()};
 $('mSnd').onclick=$('pSnd').onclick=()=>{sv.snd=!sv.snd;save();audio();sndT()};
 document.addEventListener('click',e=>{audio();const b=e.target.closest('button');if(!b||b.disabled)return;snd('click');const d=b.dataset;
- if(d.p){setPilot(d.p,d.back?settings:menu);return}
  if(d.r){rT=d.r;drawRank();return}if(d.t){hangar(d.t);return}if(d.m||d.w||d.c||d.b){shop(d);return}
  if(d.go)menu();if(d.d){sv.diff=+d.d;save();settings()}
  if(d.s){const i=+d.s;if(!sv.own.includes(i)&&sv.cry>=SHIPS[i].c){sv.cry-=SHIPS[i].c;sv.own.push(i);snd('pow')}if(sv.own.includes(i))sv.ship=i;save();drawPlayer(sv.up.gun);badges();const l=$('hBox'),y=l.scrollTop;hangar();l.scrollTop=y}if(d.l)start(+d.l);
@@ -1153,7 +1175,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEv=e;$('inst
 addEventListener('appinstalled',()=>$('install').classList.add('hide'));
 $('install').onclick=async()=>{if(!promptEv)return;promptEv.prompt();try{await promptEv.userChoice}catch(_){}promptEv=null;$('install').classList.add('hide')};
 try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(_){}
-async function boot(d){if(d&&d.sv)merge(d.sv);size();sek=secOf(Math.min(sv.unl,LAST));await Promise.all([loadPics(),loadBg(sek)]);sprites();badges();menu();if(!sv.pil)pilots();syncRank();requestAnimationFrame(loop)}
+async function boot(d){if(d&&d.sv)merge(d.sv);size();sek=secOf(Math.min(sv.unl,LAST));await Promise.all([loadPics(),loadBg(sek),Promise.race([fontOk,new Promise(k=>setTimeout(k,2500))])]);sprites();badges();menu();if(!sv.pil)pilots();syncRank();requestAnimationFrame(loop)}
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({sv}));
 if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data);

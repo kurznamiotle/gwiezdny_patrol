@@ -50,3 +50,33 @@ begin
 end $$;
 revoke execute on function public.zglos_zaloge(text, integer) from public;
 grant execute on function public.zglos_zaloge(text, integer) to anon, authenticated;
+
+-- Dowolne imiona pilotów (do 10 znaków, małymi literami). Nowe wpisy tworzą funkcje, z limitem liczby wierszy.
+alter table public.ranking drop constraint if exists ranking_pilot_check;
+alter table public.ranking add constraint ranking_pilot_check check (pilot ~ '^[[:alnum:]][[:alnum:] -]{0,9}$');
+create or replace function public.zglos_wynik(p_pilot text, p_fala integer, p_statek integer default 0)
+returns setof public.ranking language plpgsql security definer set search_path = '' as $$
+declare k text := lower(btrim(p_pilot));
+begin
+  if p_fala between 1 and 999 and p_statek between 0 and 9 and k ~ '^[[:alnum:]][[:alnum:] -]{0,9}$' then
+    update public.ranking r set fala = p_fala, statek = p_statek, kiedy = now() where r.pilot = k and p_fala > r.fala;
+    if not found and (select count(*) from public.ranking) < 200 then
+      insert into public.ranking (pilot, fala, statek, kiedy) values (k, p_fala, p_statek, now()) on conflict do nothing;
+    end if;
+  end if;
+  return query select * from public.ranking r order by r.fala desc limit 100;
+end $$;
+alter table public.ranking_zalog drop constraint if exists ranking_zalog_zaloga_check;
+alter table public.ranking_zalog add constraint ranking_zalog_zaloga_check check (zaloga ~ '^[[:alnum:]][[:alnum:] -]{0,9}(\+[[:alnum:]][[:alnum:] -]{0,9}){1,3}$');
+create or replace function public.zglos_zaloge(p_zaloga text, p_fala integer)
+returns setof public.ranking_zalog language plpgsql security definer set search_path = '' as $$
+declare k text := lower(p_zaloga);
+begin
+  if p_fala between 1 and 999 and k ~ '^[[:alnum:]][[:alnum:] -]{0,9}(\+[[:alnum:]][[:alnum:] -]{0,9}){1,3}$' then
+    update public.ranking_zalog r set fala = p_fala, kiedy = now() where r.zaloga = k and p_fala > r.fala;
+    if not found and (select count(*) from public.ranking_zalog) < 400 then
+      insert into public.ranking_zalog (zaloga, fala, kiedy) values (k, p_fala, now()) on conflict do nothing;
+    end if;
+  end if;
+  return query select * from public.ranking_zalog r order by r.fala desc limit 100;
+end $$;
